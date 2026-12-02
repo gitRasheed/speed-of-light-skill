@@ -1,4 +1,0 @@
-interface:
-  display_name: "Speed of Light"
-  short_description: "Hardware-floor and data-layout performance engineering"
-  default_prompt: "Use $speed-of-light to compute the hardware floor, measure the gap, and optimize this path."
