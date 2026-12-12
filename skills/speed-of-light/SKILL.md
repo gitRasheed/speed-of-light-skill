@@ -27,7 +27,7 @@ Distinguish physical limits from imposed constraints such as API quotas, worker 
 1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract.
 2. Compute **`gap = actual / floor`**.
 3. **Sanity-check the harness first:** if a simple operation sits 50×–1000× above the floor, suspect the benchmark harness, debug build, untuned settings, or accidental I/O before redesigning the code.
-4. When tail latency matters, measure environmental noise separately from application work. For example, compare per-core stalls and interrupts before pinning a latency-critical thread.
+4. When tail latency matters, measure environmental noise separately from application work. For example, compare per-core stalls and interrupts before pinning a latency-critical thread. Trace slow requests across stages. Stage p99s don't add because different requests can be slow at different stages.
 
 ## 3. Attack by Gap Magnitude
 
