@@ -1,21 +1,24 @@
-# speed-of-light
+# Speed of Light
 
-A single-file agent skill ([SKILL.md](skills/speed-of-light/SKILL.md)) for performance and memory engineering grounded in physical hardware limits rather than blind profiler tweaking.
+[Speed of Light](skills/speed-of-light/SKILL.md) helps a coding agent estimate how fast a workload could run on the available hardware, then use a profiler to explain the gap. It applies to hot loops, GPU kernels, services and CI pipelines.
 
 ## How it works
 
-1. **Compute the hardware floor first.** Measures or looks up the machine's real bandwidth, latency, and compute rates to bound the minimum time the problem can physically take before editing code.
-2. **Measure `actual / floor` end-to-end.** Vets every measurement with `benchmark-checklist` and sanity-checks the harness when a simple path sits orders of magnitude above the floor.
-3. **Attack by gap magnitude.**
-   - **>10× gap:** serial I/O dependency chains, flat-profile pipeline copies/allocations/syscalls, execution tier, and shared data formats.
-   - **2×–10× gap:** live-count layout sizing, exact-size frozen structures, union/padding audits, collapsing parallel lists, flattening pointer jungles into contiguous byte buffers, lifetime arenas, and caller-owned scratch buffers.
-   - **1.2×–2× gap:** static dispatch outside hot loops, inspecting emitted assembly/IR, and runtime-accurate JIT/GC checks.
-4. **Stop at physics and report honestly.** Refuses unnecessary caches, batchers, and worker pools on paths already near the floor, enforces exactness/fallback against the plain reference, and reports any output or error change before quoting a speedup.
+1. **Estimate the floor.** Identify the minimum computation, data movement and waits the problem requires. Use the relevant hardware rates to estimate a lower bound on elapsed time. Account separately for constraints like API quotas and worker limits.
+2. **Measure the gap.** Run a representative workload end to end, check the measurements with `benchmark-checklist` and compare elapsed time with the estimate using `actual / floor`.
+3. **Explain the gap.** Look for costs large enough to account for the missing time. A flat profile can hide work repeated across stages, from tests rebuilding the same binary to workers reloading a dataset.
+4. **Verify and stop.** Compare outputs, errors and accepted inputs against the original implementation. Report any differences before quoting a speedup. Stop when the target is met. If the current design is near its limit and still too slow, revisit which work is necessary.
+
+## Example
+
+Suppose a request must wait 100 ms for a response before it can start computing. The computation takes 50 ms, and you estimate it could take as little as 1 ms. The whole request takes 150 ms against a lower bound of 101 ms, a gap of about 1.49×. The compute stage alone is 50× above its estimated floor. That's where to look first.
 
 ## Install and use
 
+From the root of this checkout, run
+
 ```bash
-npx skills add https://github.com/gitRasheed/speed-of-light-skill --skill speed-of-light -g
+npx skills add . --skill speed-of-light -g
 ```
 
 Invoke with `/speed-of-light` or `$speed-of-light`.
