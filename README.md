@@ -15,10 +15,8 @@ Suppose a request must wait 100 ms for a response before it can start computing.
 
 ## Install and use
 
-From the root of this checkout, run
-
 ```bash
-npx skills add . --skill speed-of-light -g
+npx skills add https://github.com/gitRasheed/speed-of-light-skill --skill speed-of-light -g
 ```
 
 Invoke with `/speed-of-light` or `$speed-of-light`.
