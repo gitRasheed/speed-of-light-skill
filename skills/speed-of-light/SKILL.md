@@ -27,6 +27,7 @@ Distinguish physical limits from imposed constraints such as API quotas, worker 
 1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract.
 2. Compute **`gap = actual / floor`**.
 3. **Sanity-check the harness first:** if a simple operation sits 50×–1000× above the floor, suspect the benchmark harness, debug build, untuned settings, or accidental I/O before redesigning the code.
+4. When tail latency matters, investigate what causes the slowest runs. Measure environmental noise separately to distinguish it from work the application performs.
 
 ## 3. Attack by Gap Magnitude
 
