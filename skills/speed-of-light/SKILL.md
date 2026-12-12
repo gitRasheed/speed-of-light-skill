@@ -50,7 +50,7 @@ Match the intervention to the size of the gap. Never micro-tune a 100× gap.
 - **Collapse parallel lists and redundant fields:** merge parallel small lists into one contiguous run with compact integer offsets; omit fields reconstructible from context already in hand at read time (such as a cache key).
 - **Flatten pointer jungles into contiguous buffers:** boxing trades padding for heap fragmentation, allocator size-class rounding, and cache misses. When per-item pointers multiply, flatten variable-length payloads into one contiguous byte buffer (e.g., length-prefixed records).
 - **Allocate by lifetime, not by object:** group data that dies together into one arena/region freed at once, using indices instead of pointers. For hot loops building variable-length blobs, assemble into a caller-owned reusable scratch buffer and copy out once at exact final size.
-- **Count allocations per operation:** wrap or instrument the allocator (`GlobalAlloc`, `testing.AllocsPerRun`, `tracemalloc`, jemalloc stats), and plant one known allocation first to prove the counter fires.
+- **Count allocations per operation:** wrap or instrument the allocator (`GlobalAlloc`, `testing.AllocsPerRun`, `tracemalloc`, jemalloc stats), and verify that the counter captures a known allocation and excludes unrelated work.
 - **Measure size and speed after every step:** tighter layout and fewer allocations normally make code **both smaller and faster**. Treat "slower to save memory" as a warning sign that the layout is still wrong. In production, judge resident memory by steady-state **plateaus**, not post-restart dips.
 
 ### 1.2×–2× gap — Loops, dispatch, and machine code
