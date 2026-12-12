@@ -14,7 +14,7 @@ Pair every measurement you report or act on with `benchmark-checklist` (limiter,
 Before editing code, pick a representative workload (realistic data size, type mix, and concurrency — not a toy loop) and compute a numeric floor from this machine's real limits.
 
 1. **Measure or look up the machine's actual rates:** core count and clock (`nproc`, `lscpu`), L1/L2/L3/DRAM bandwidth, disk throughput/IOPS, NIC bandwidth, and network RTT. When unsure, run a 5-second probe instead of guessing orders of magnitude.
-2. **Bound the three minimum costs of the problem itself** (ignoring current implementation overhead):
+2. **Estimate the minimum cost of the required work.** Treat existing implementations as baselines, even the fastest ones.
    - **Data movement:** `(minimum bytes read + written) / bandwidth` at each tier the working set must cross (L1, L2, L3, RAM, disk, network).
    - **Dependency chain:** `longest chain of serial dependent waits × latency` (overlapping work shares time; serial dependencies add).
    - **Compute:** `minimum required operations / peak throughput` (account for execution tier: interpreted/boxed per-item loops cost ~50–100× a native loop).
