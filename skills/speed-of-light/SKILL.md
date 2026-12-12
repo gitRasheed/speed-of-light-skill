@@ -16,7 +16,7 @@ Before editing code, pick a representative workload (realistic data size, type m
 1. **Measure or look up the machine's actual rates:** core count and clock (`nproc`, `lscpu`), L1/L2/L3/DRAM bandwidth, disk throughput/IOPS, NIC bandwidth, and network RTT. When unsure, run a 5-second probe instead of guessing orders of magnitude.
 2. **Estimate the minimum cost of the required work.** Treat existing implementations as baselines, even the fastest ones.
    - **Data movement:** `(minimum bytes read + written) / bandwidth` at each tier the working set must cross (L1, L2, L3, RAM, disk, network).
-   - **Dependency chain:** `longest chain of serial dependent waits × latency` (overlapping work shares time; serial dependencies add).
+   - **Dependency chain:** Sum the unavoidable waits along the critical path, such as network round trips, synchronization barriers and durable writes. Count overlapping waits only once.
    - **Compute:** `minimum required operations / peak throughput` (account for execution tier: interpreted/boxed per-item loops cost ~50–100× a native loop).
 3. **Set the floor:** `floor = max(data movement, dependency chain, compute)`. Write this table down before touching code.
 
