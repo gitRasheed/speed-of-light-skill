@@ -45,16 +45,12 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 
 ### Data layout and allocation
 
-- **Weigh layout by live count:** multiply `bytes_wasted_per_item × peak_live_items` and `allocs_per_op × ops_per_sec`. Leave low-cardinality structures alone; target high-cardinality records and hot caches.
-- **Freeze write-once data at exact size:** once data stops changing, strip mutable-container overhead (spare capacity, growable headers, owning wrappers) into fixed exact-size slices, arrays, or byte buffers.
-- **Audit struct and union sizes (`sizeof` / layout dump):**
-  - A tagged union pays for its largest variant on every instance. When the distribution is skewed, move rare large variants out of line.
-  - Alignment padding is a hidden field. Pack booleans/flags and order fields largest-to-smallest.
-  - Pin critical struct sizes with build-time size assertions where the language supports them.
-- **Collapse parallel lists and redundant fields:** merge parallel small lists into one contiguous run with compact integer offsets; omit fields reconstructible from context already in hand at read time (such as a cache key).
-- **Flatten pointer jungles into contiguous buffers:** boxing trades padding for heap fragmentation, allocator size-class rounding, and cache misses. When per-item pointers multiply, flatten variable-length payloads into one contiguous byte buffer (e.g., length-prefixed records).
-- **Allocate by lifetime, not by object:** group data that dies together into one arena/region freed at once, using indices instead of pointers. For hot loops building variable-length blobs, assemble into a caller-owned reusable scratch buffer and copy out once at exact final size.
-- **Count allocations per operation:** wrap or instrument the allocator (`GlobalAlloc`, `testing.AllocsPerRun`, `tracemalloc`, jemalloc stats), and verify that the counter captures a known allocation and excludes unrelated work.
+- **Weigh layout by live count.** Prioritize by `bytes wasted per item × peak live items` and `allocations per operation × operations per second`.
+- **For write-once data, reclaim unused capacity** once its final size is known.
+- **Audit struct and union sizes.** Inspect actual layouts and allocator size classes for padding, spare capacity and rare large variants. Moving a variant out of line can trade padding for extra allocations and cache misses. Consider build-time size assertions for layout-sensitive structures.
+- **Match layout to access patterns.** For sequential access, try contiguous buffers with offsets or length prefixes. Omit fields the reader can cheaply reconstruct.
+- **Allocate by lifetime.** Consider a shared arena for allocations that die together. For variable-length records, try reusable scratch space and one exact-size copy when the data becomes immutable.
+- **Count allocations per operation.** Verify that the counter captures a known allocation and excludes unrelated work.
 - **Measure size and speed after every step:** tighter layout and fewer allocations normally make code **both smaller and faster**. Treat "slower to save memory" as a warning sign that the layout is still wrong. In production, judge resident memory by steady-state **plateaus**, not post-restart dips.
 
 ### Loops and generated code
