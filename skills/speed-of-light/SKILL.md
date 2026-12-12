@@ -55,9 +55,8 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 
 ### Loops and generated code
 
-- **Keep hot loops statically resolvable:** select the implementation once per batch outside the loop so the compiler or JIT can inline, collapse, and vectorize through calls.
-- **Inspect emitted assembly or IR for the hot loop** when a gap stays unexplained: check memory traffic, hidden allocations, bounds checks, register spills, branch predictability, and whether SIMD actually vectorized.
-- **Work backwards from the actual runtime:** on JIT/GC runtimes, verify what the runtime emits (monomorphic struct shapes vs. heterogeneous arrays, escape analysis) rather than guessing from C intuition.
+- **Move dispatch outside hot loops** where possible, allowing the compiler or JIT to inline and vectorize across calls.
+- **Inspect generated assembly or IR** when a performance gap remains unexplained. Look for unnecessary memory traffic, register spills, hidden allocations, bounds checks, deoptimization and missed SIMD opportunities.
 
 ## 4. Stopping, Exactness, and Honesty
 
