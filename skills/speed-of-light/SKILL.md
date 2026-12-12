@@ -7,7 +7,7 @@ description: Optimize latency, throughput, memory footprint, or allocations agai
 
 Start from the fastest possible solution to the problem. Identify the minimum work, data movement and dependencies required, then estimate what the hardware could achieve at peak. Measure the gap between that and the current implementation. Use the profiler to explain the gap.
 
-Pair every measurement you report or act on with `benchmark-checklist` (limiter, release/prod tuning, limits, errors, repeatability, end-to-end relevance, and proving the work ran).
+Use `benchmark-checklist` to vet measurements.
 
 ## 1. Compute the Hardware Floor First
 
@@ -64,13 +64,5 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 - **Physics stopping rule:** stop when the direct path meets the budget **or** approaches the hardware floor within measurement uncertainty. **Refuse extra layers** (caches, batchers, write buffers, worker pools) on top of a path already near the floor — they add failure modes, ordering hazards, and state without beating physics.
 - **Exactness and fallback:** an optimization, pushdown, or metadata shortcut must preserve the exact outputs, errors, and accepted inputs of the plain path (never reject unread/skipped data the plain path accepts, and never saturate out-of-range bounds onto valid values). Prove differential equivalence against the plain reference on hand-picked edge cases, and fall back to the exact path whenever equivalence is uncertain.
 - Key caches on everything that can affect the result. An overly broad key wastes computation. An incomplete key can silently return incorrect results.
-- **Report behavior changes before speedups:** if an optimization alters outputs, numerical residuals, step counts, tolerances, errors, or accepted inputs, report the exact difference (old vs. new) **before** quoting any speedup factor.
-- **Name every tradeoff:** never give up speed without naming what you get back (safety, determinism, required ordering, simplicity).
 
-## 5. Output
-
-Report concisely in order:
-1. **Floor table:** representative input, machine limits, data/latency/compute bounds, and numeric floor.
-2. **Behavior/output delta** (explicitly `none` if identical — always before speedup numbers).
-3. **Before vs. after:** end-to-end latency/throughput, `actual / floor` gap, memory/item and allocations/op, plus `benchmark-checklist` vetting summary.
-4. **Remaining gap or stop reason:** what explains the remaining gap, or why the direct path is at the floor/budget and further layers were refused.
+**Report behavior changes before speedups.** Give the workload, relevant before and after measurements, estimated floor, remaining gap and any tradeoffs.
