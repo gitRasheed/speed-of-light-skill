@@ -38,6 +38,7 @@ Match the intervention to the size of the gap. Never micro-tune a 100× gap.
 ### >10× gap — Architecture, execution tier, and flat profiles
 
 - **Break serial dependency chains:** replace `request → wait → compute → request → wait` chains by gathering everything an operation needs up front. Create a serial dependency only when a later input truly cannot be known in advance.
+- Look for work repeated across pipeline stages, such as tests rebuilding binaries, workers reloading datasets or kernels recomputing shared intermediates.
 - **Diagnose flat profiles:** large programs rarely spend 90% of time in one function. When a profile is flat, count copies, allocations, serializations, locks, syscalls, thread handoffs and wake-ups across the entire pipeline — a small cost paid in every stage dominates total time.
 - **Fix the execution tier:** move hot per-element loops out of interpreted or heavily boxed layers into compiled/vectorized primitives or bulk libraries.
 - **Fix shared formats early:** fix boundary-crossing layouts and batching shapes first; no later tuning pass can recover a format that forces random seeks or N round trips. Compare bytes read, seeks and decoding work per query. A columnar layout can speed up scans of a few fields while scattering a single row across many blocks.
