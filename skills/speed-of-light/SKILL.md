@@ -61,7 +61,7 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 
 ## 4. Stopping, Exactness, and Honesty
 
-- **Physics stopping rule:** stop when the direct path meets the budget **or** approaches the hardware floor within measurement uncertainty. **Refuse extra layers** (caches, batchers, write buffers, worker pools) on top of a path already near the floor — they add failure modes, ordering hazards, and state without beating physics.
+- **Stop when the performance target is met.** If you're near the hardware floor but still over budget, reconsider what work is truly necessary. A different algorithm, representation or batching strategy may lower the floor itself.
 - **Exactness and fallback:** an optimization, pushdown, or metadata shortcut must preserve the exact outputs, errors, and accepted inputs of the plain path (never reject unread/skipped data the plain path accepts, and never saturate out-of-range bounds onto valid values). Prove differential equivalence against the plain reference on hand-picked edge cases, and fall back to the exact path whenever equivalence is uncertain.
 - Key caches on everything that can affect the result. An overly broad key wastes computation. An incomplete key can silently return incorrect results.
 
