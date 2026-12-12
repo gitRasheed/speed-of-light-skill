@@ -17,7 +17,7 @@ Before editing code, pick a representative workload (realistic data size, type m
 2. **Estimate the minimum cost of the required work.** Treat existing implementations as baselines, even the fastest ones.
    - **Data movement:** `(minimum bytes read + written) / bandwidth` at each tier the working set must cross (L1, L2, L3, RAM, disk, network).
    - **Dependency chain:** Sum the unavoidable waits along the critical path, such as network round trips, synchronization barriers and durable writes. Count overlapping waits only once.
-   - **Compute:** `minimum required operations / peak throughput` (account for execution tier: interpreted/boxed per-item loops cost ~50–100× a native loop).
+   - **Compute:** `minimum required operations / peak throughput` for the relevant operation and precision.
 3. **Set the floor:** `floor = max(data movement, dependency chain, compute)`. Write this table down before touching code.
 
 Distinguish physical limits from imposed constraints such as API quotas, worker limits and storage budgets. Before accepting a constraint as the bottleneck, ask whether a different design could avoid it.
@@ -28,7 +28,7 @@ For fixed-duration jobs that each occupy one of `W` identical workers, elapsed t
 
 1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract.
 2. Compute **`gap = actual / floor`**.
-3. **Sanity-check the harness first:** if a simple operation sits 50×–1000× above the floor, suspect the benchmark harness, debug build, untuned settings, or accidental I/O before redesigning the code.
+3. Check surprising results against the assumptions behind both the benchmark and the theoretical floor.
 4. When tail latency matters, measure environmental noise separately from application work. For example, compare per-core stalls and interrupts before pinning a latency-critical thread. Trace slow requests across stages. Stage p99s don't add because different requests can be slow at different stages.
 
 ## 3. Explain the gap
