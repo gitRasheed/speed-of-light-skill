@@ -51,7 +51,7 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 - **Match layout to access patterns.** For sequential access, try contiguous buffers with offsets or length prefixes. Omit fields the reader can cheaply reconstruct.
 - **Allocate by lifetime.** Consider a shared arena for allocations that die together. For variable-length records, try reusable scratch space and one exact-size copy when the data becomes immutable.
 - **Count allocations per operation.** Verify that the counter captures a known allocation and excludes unrelated work.
-- **Measure size and speed after every step:** tighter layout and fewer allocations normally make code **both smaller and faster**. Treat "slower to save memory" as a warning sign that the layout is still wrong. In production, judge resident memory by steady-state **plateaus**, not post-restart dips.
+- **Measure size and speed together.** Tighter layouts can improve both, but some workloads benefit from trading computation for memory. Compare steady-state resident memory after warmup.
 
 ### Loops and generated code
 
