@@ -31,11 +31,11 @@ For fixed-duration jobs that each occupy one of `W` identical workers, elapsed t
 3. **Sanity-check the harness first:** if a simple operation sits 50×–1000× above the floor, suspect the benchmark harness, debug build, untuned settings, or accidental I/O before redesigning the code.
 4. When tail latency matters, measure environmental noise separately from application work. For example, compare per-core stalls and interrupts before pinning a latency-critical thread. Trace slow requests across stages. Stage p99s don't add because different requests can be slow at different stages.
 
-## 3. Attack by Gap Magnitude
+## 3. Explain the gap
 
-Match the intervention to the size of the gap. Never micro-tune a 100× gap.
+Look for costs large enough to explain the missing time. A small end-to-end gap can hide a large one in a single stage. Prioritize changes by how much of the gap they could realistically close.
 
-### >10× gap — Architecture, execution tier, and flat profiles
+### Architecture and repeated work
 
 - **Break serial dependency chains:** replace `request → wait → compute → request → wait` chains by gathering everything an operation needs up front. Create a serial dependency only when a later input truly cannot be known in advance.
 - Look for work repeated across pipeline stages, such as tests rebuilding binaries, workers reloading datasets or kernels recomputing shared intermediates.
@@ -43,7 +43,7 @@ Match the intervention to the size of the gap. Never micro-tune a 100× gap.
 - **Fix the execution tier:** move hot per-element loops out of interpreted or heavily boxed layers into compiled/vectorized primitives or bulk libraries.
 - **Fix shared formats early:** fix boundary-crossing layouts and batching shapes first; no later tuning pass can recover a format that forces random seeks or N round trips. Compare bytes read, seeks and decoding work per query. A columnar layout can speed up scans of a few fields while scattering a single row across many blocks.
 
-### 2×–10× gap — Data layout and allocation
+### Data layout and allocation
 
 - **Weigh layout by live count:** multiply `bytes_wasted_per_item × peak_live_items` and `allocs_per_op × ops_per_sec`. Leave low-cardinality structures alone; target high-cardinality records and hot caches.
 - **Freeze write-once data at exact size:** once data stops changing, strip mutable-container overhead (spare capacity, growable headers, owning wrappers) into fixed exact-size slices, arrays, or byte buffers.
@@ -57,7 +57,7 @@ Match the intervention to the size of the gap. Never micro-tune a 100× gap.
 - **Count allocations per operation:** wrap or instrument the allocator (`GlobalAlloc`, `testing.AllocsPerRun`, `tracemalloc`, jemalloc stats), and verify that the counter captures a known allocation and excludes unrelated work.
 - **Measure size and speed after every step:** tighter layout and fewer allocations normally make code **both smaller and faster**. Treat "slower to save memory" as a warning sign that the layout is still wrong. In production, judge resident memory by steady-state **plateaus**, not post-restart dips.
 
-### 1.2×–2× gap — Loops, dispatch, and machine code
+### Loops and generated code
 
 - **Keep hot loops statically resolvable:** select the implementation once per batch outside the loop so the compiler or JIT can inline, collapse, and vectorize through calls.
 - **Inspect emitted assembly or IR for the hot loop** when a gap stays unexplained: check memory traffic, hidden allocations, bounds checks, register spills, branch predictability, and whether SIMD actually vectorized.
