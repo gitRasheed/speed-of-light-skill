@@ -5,7 +5,7 @@ description: Optimize latency, throughput, memory footprint, or allocations agai
 
 # Speed of Light
 
-Optimize against what the hardware can physically do, not against yesterday's profile. Measure the gap (`actual / floor`), diagnose by gap magnitude, and stop when you meet the budget or approach the physical floor.
+Start from the fastest possible solution to the problem. Identify the minimum work, data movement and dependencies required, then estimate what the hardware could achieve at peak. Measure the gap between that and the current implementation. Use the profiler to explain the gap.
 
 Pair every measurement you report or act on with `benchmark-checklist` (limiter, release/prod tuning, limits, errors, repeatability, end-to-end relevance, and proving the work ran).
 
@@ -19,6 +19,8 @@ Before editing code, pick a representative workload (realistic data size, type m
    - **Dependency chain:** `longest chain of serial dependent waits × latency` (overlapping work shares time; serial dependencies add).
    - **Compute:** `minimum required operations / peak throughput` (account for execution tier: interpreted/boxed per-item loops cost ~50–100× a native loop).
 3. **Set the floor:** `floor = max(data movement, dependency chain, compute)`. Write this table down before touching code.
+
+Distinguish physical limits from imposed constraints such as API quotas, worker limits and storage budgets. Before accepting a constraint as the bottleneck, ask whether a different design could avoid it.
 
 ## 2. Measure End-to-End and Compute `actual / floor`
 
