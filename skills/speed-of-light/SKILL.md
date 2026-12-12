@@ -22,6 +22,8 @@ Before editing code, pick a representative workload (realistic data size, type m
 
 Distinguish physical limits from imposed constraints such as API quotas, worker limits and storage budgets. Before accepting a constraint as the bottleneck, ask whether a different design could avoid it.
 
+For fixed-duration jobs that each occupy one of `W` identical workers, elapsed time is at least `max(longest job time, sum of job times / W)`. Consider this bound alongside available RAM and peak memory per worker when choosing worker counts to try.
+
 ## 2. Measure End-to-End and Compute `actual / floor`
 
 1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract.
