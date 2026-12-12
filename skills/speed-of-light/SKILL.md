@@ -13,7 +13,7 @@ Use `benchmark-checklist` to vet measurements.
 
 Before editing code, pick a representative workload (realistic data size, type mix, and concurrency — not a toy loop) and compute a numeric floor from this machine's real limits.
 
-1. **Measure or look up the machine's actual rates:** core count and clock (`nproc`, `lscpu`), L1/L2/L3/DRAM bandwidth, disk throughput/IOPS, NIC bandwidth, and network RTT across the full required path. When unsure, run a 5-second probe instead of guessing orders of magnitude.
+1. **Measure or look up the hardware limits relevant to the workload**, such as compute throughput, bandwidth at each memory tier, storage latency or network RTT across the full required path.
 2. **Estimate the minimum cost of the required work.** Treat existing implementations as baselines, even the fastest ones.
    - **Data movement:** `(minimum bytes read + written) / bandwidth` at each tier the working set must cross (L1, L2, L3, RAM, disk, network).
    - **Dependency chain:** Sum the unavoidable waits along the critical path, such as network round trips, synchronization barriers and durable writes. Count overlapping waits only once.
