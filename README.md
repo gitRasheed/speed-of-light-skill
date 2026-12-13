@@ -1,27 +1,37 @@
 # Speed of Light
 
-[Speed of Light](skills/speed-of-light/SKILL.md) helps a coding agent estimate how fast a workload could run on the available hardware, then use a profiler to explain the gap. It applies to hot loops, GPU kernels, services and CI pipelines.
+[Speed of Light](skills/speed-of-light/SKILL.md) is a performance engineering skill for coding agents. Before touching code, the agent estimates how fast the workload could physically run on the machine, measures the current code against that bound, and uses a profiler to explain the gap.
 
-## How it works
+It applies to hot loops, caches, services, GPU kernels, and CI pipelines, and pairs with `benchmark-checklist` to vet measurements.
 
-1. **Estimate the floor.** Identify the minimum computation, data movement and waits the problem requires. Use the relevant hardware rates to estimate a lower bound on elapsed time. Account separately for constraints like API quotas and worker limits.
-2. **Measure the gap.** Run a representative workload end to end, check the measurements with `benchmark-checklist` and compare elapsed time with the estimate using `actual / floor`.
-3. **Explain the gap.** Look for costs large enough to account for the missing time. A flat profile can hide work repeated across stages, from tests rebuilding the same binary to workers reloading a dataset.
-4. **Verify and stop.** Compare outputs, errors and accepted inputs against the original implementation. Report any differences before quoting a speedup. Stop when the target is met. If the current design is near its limit and still too slow, revisit which work is necessary.
+## What Speed of Light does
 
-## Example
+You ask an agent to speed up a script that scans **500 MB of newline-delimited JSON** on one core to count errors by status code. It runs in **12.5 seconds** (`40 MB/s`).
 
-Suppose a request must wait 100 ms for a response before it can start computing. The computation takes 50 ms, and you estimate it could take as little as 1 ms. The whole request takes 150 ms against a lower bound of 101 ms, a gap of about 1.49×. The compute stage alone is 50× above its estimated floor. That's where to look first.
+Without a floor, the agent profiles the script, sees `json.loads` at 64% of CPU, swaps in a faster JSON parser, and cuts runtime to **4.0 seconds**. A 3× speedup looks like a win, so it stops.
 
-## Install and use
+Speed of Light estimates what the hardware can physically do first.
+
+| Limit | Estimate | Floor |
+| --- | --- | ---: |
+| Sequential read from NVMe (3 GB/s) | `500 MB / 3,000 MB/s` | 0.17 s |
+| Memory bandwidth (30 GB/s) | `500 MB / 30,000 MB/s` | 0.02 s |
+| Single-core scan (2 cycles/byte at 3 GHz) | `1.0B cycles / 3.0 GHz` | 0.33 s |
+
+The floor is **0.33 seconds**. Even after the 3× speedup, the script still sits **12× above what the machine can do**. That gap rules out micro-tuning and points at the real cause: decoding every field and allocating a dictionary per line in Python when the query only needs one field.
+
+Moving the scan to a compiled pass that extracts only the status field brings runtime close to the floor. Once the direct path approaches that bound, the skill stops and refuses extra caches, queues, or worker pools on top of it.
+
+## Install
 
 ```bash
 npx skills add https://github.com/gitRasheed/speed-of-light-skill --skill speed-of-light -g
 ```
 
-Invoke with `/speed-of-light` or `$speed-of-light`.
+<details>
+<summary>Sources</summary>
 
-## Sources
+- Casey Muratori on [optimizing against hardware peak](https://youtu.be/8xBJPa_480Q), [flat profiles](https://www.youtube.com/watch?v=hpj6r6CjJf8), and [lifetime allocation](https://castbox.fm/channel/id6162815)
+- Cloudflare on [reducing memory use and allocations in the 1.1.1.1 DNS cache](https://blog.cloudflare.com/dns-cache-memory-optimization-1111/)
 
-- Hardware-floor optimization, flat profiles, serial dependency chains, static dispatch, and lifetime allocation: Casey Muratori's talks and interviews ([The Pragmatic Engineer](https://youtu.be/8xBJPa_480Q), ["The Root of the Root of All Evil"](https://www.youtube.com/watch?v=hpj6r6CjJf8), [Software Unscripted](https://castbox.fm/channel/id6162815))
-- Live-count struct layout, exact-size frozen data, contiguous wire buffers, reusable scratch buffers, and allocation counting: [Cloudflare 1.1.1.1 DNS cache memory optimization](https://blog.cloudflare.com/dns-cache-memory-optimization-1111/)
+</details>
