@@ -26,7 +26,7 @@ For fixed-duration jobs that each occupy one of `W` identical workers, elapsed t
 
 ## 2. Measure End-to-End and Compute `actual / floor`
 
-1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract.
+1. Measure the plain, direct implementation end-to-end on the representative workload under the exact same output and error contract. For parallel code, also time a single-threaded version free to pick its own algorithm and layout.
 2. Compute **`gap = actual / floor`**.
 3. Check surprising results against the assumptions behind both the benchmark and the theoretical floor.
 4. When tail latency matters, measure environmental noise separately from application work. For example, compare per-core stalls and interrupts before pinning a latency-critical thread. Trace slow requests across stages. Stage p99s don't add because different requests can be slow at different stages.
@@ -37,9 +37,10 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 
 ### Architecture and repeated work
 
-- **Break serial dependency chains:** replace `request → wait → compute → request → wait` chains by gathering everything an operation needs up front. Create a serial dependency only when a later input truly cannot be known in advance.
+- **Break serial dependency chains:** replace `request → wait → compute → request → wait` chains by gathering everything an operation needs up front. Create a serial dependency only when a later input truly cannot be known in advance. When only the latest value matters, sample it after independent work and time through to the visible output.
 - Look for work repeated across pipeline stages, such as tests rebuilding binaries, workers reloading datasets or kernels recomputing shared intermediates.
-- **Diagnose flat profiles:** large programs rarely spend 90% of time in one function. When a profile is flat, count copies, allocations, serializations, locks, syscalls, thread handoffs and wake-ups across the entire pipeline — a small cost paid in every stage dominates total time.
+- **Diagnose flat profiles:** large programs rarely spend 90% of time in one function. When a profile is flat, count copies, allocations, serializations, locks, syscalls, process launches, thread handoffs and wake-ups across the entire pipeline — a small cost paid in every stage dominates total time.
+- **Count shared helpers by caller:** On hot shared helpers, count calls and sizes by caller, and hoist repeated setup once per batch.
 - **Fix the execution tier:** move hot per-element loops out of interpreted or heavily boxed layers into compiled/vectorized primitives or bulk libraries.
 - **Fix shared formats early:** fix boundary-crossing layouts and batching shapes first; no later tuning pass can recover a format that forces random seeks or N round trips. Compare bytes read, seeks and decoding work per query. A columnar layout can speed up scans of a few fields while scattering a single row across many blocks.
 
@@ -62,6 +63,6 @@ Look for costs large enough to explain the missing time. A small end-to-end gap 
 
 - **Stop when the performance target is met.** If you're near the hardware floor but still over budget, reconsider what work is truly necessary. A different algorithm, representation or batching strategy may lower the floor itself.
 - **Exactness and fallback:** an optimization, pushdown, or metadata shortcut must preserve the exact outputs, errors, and accepted inputs of the plain path (never reject unread/skipped data the plain path accepts, and never saturate out-of-range bounds onto valid values). Prove differential equivalence against the plain reference on hand-picked edge cases, and fall back to the exact path whenever equivalence is uncertain.
-- Key caches on everything that can affect the result. An overly broad key wastes computation. An incomplete key can silently return incorrect results.
+- Key caches on everything that can affect the result. An overly broad key wastes computation. An incomplete key can silently return incorrect results. Count hits across runs or paths that should share results; trace unexpected misses to key drift or cache/`visited` resets.
 
 **Report behavior changes before speedups.** Give the workload, relevant before and after measurements, estimated floor, remaining gap and any tradeoffs.
