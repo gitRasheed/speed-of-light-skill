@@ -18,7 +18,7 @@ Before editing code, pick a representative workload (realistic data size, type m
    - **Data movement:** `(minimum bytes read + written) / bandwidth` at each tier the working set must cross (L1, L2, L3, RAM, disk, network).
    - **Dependency chain:** Sum the unavoidable waits along the critical path, such as network round trips, synchronization barriers and durable writes. Count overlapping waits only once.
    - **Compute:** `minimum required operations / peak throughput` for the relevant operation and precision.
-3. **Set the floor:** `floor = max(data movement, dependency chain, compute)`. For measured or benchmarked work, print this table in your message or log before editing.
+3. **Set the floor:** `floor = max(data movement, dependency chain, compute)`. For measured or benchmarked work, print this table in your message or log before editing for auditability.
 
 Distinguish physical limits from imposed constraints such as API quotas, worker limits and storage budgets. Before accepting a constraint as the bottleneck, ask whether a different design could avoid it.
 
